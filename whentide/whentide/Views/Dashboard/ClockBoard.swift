@@ -10,6 +10,8 @@ struct ClockBoard: View {
     let edit: (WorldClock) -> Void
     let remind: (WorldClock) -> Void
     let manageWorkspaces: () -> Void
+    let chooseMenuBarLocation: () -> Void
+    @AppStorage(MenuBarClock.preferenceKey) private var menuBarZoneID = MenuBarClock.local
 
     private var visible: [WorldClock] {
         store.clocks.filter { workspaceID == nil || $0.workspaceID == workspaceID }
@@ -17,11 +19,16 @@ struct ClockBoard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(spacing: 6) {
                 Text("World clocks")
                     .font(.system(size: 25, weight: .medium, design: .serif))
                     .tracking(-0.8)
-                Spacer()
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                MenuBarCityPicker(clocks: store.clocks, chooseAnother: chooseMenuBarLocation)
+                    .tideGlassButton()
+                    .controlSize(.small)
+                    .buttonBorderShape(.capsule)
                 Button("Add city", systemImage: "plus", action: add)
                     .tideGlassButton()
                     .controlSize(.small)
@@ -77,9 +84,13 @@ struct ClockBoard: View {
                     LazyVStack(spacing: 0) {
                         ForEach(visible) { clock in
                             let workspace = store.workspaces.first { $0.id == clock.workspaceID }
-                            ClockRow(clock: clock, workspaceName: workspace?.name,
+                            let isMenuBarCity = menuBarZoneID == clock.zoneID
+                            ClockRow(clock: clock, workspaceName: workspace?.name, isMenuBarCity: isMenuBarCity,
                                      date: date, home: home, uses24Hours: uses24Hours,
-                                     edit: { edit(clock) }, remind: { remind(clock) })
+                                     edit: { edit(clock) }, remind: { remind(clock) },
+                                     changeMenuBarCity: {
+                                         menuBarZoneID = isMenuBarCity ? MenuBarClock.local : clock.zoneID
+                                     })
                             if clock.id != visible.last?.id {
                                 Rectangle().fill(TideInk.rule.opacity(0.8)).frame(height: 1)
                                     .padding(.leading, 76).padding(.trailing, 19)
@@ -101,11 +112,13 @@ struct ClockBoard: View {
 private struct ClockRow: View {
     let clock: WorldClock
     let workspaceName: String?
+    let isMenuBarCity: Bool
     let date: Date
     let home: TimeZone
     let uses24Hours: Bool
     let edit: () -> Void
     let remind: () -> Void
+    let changeMenuBarCity: () -> Void
     @State private var hovering = false
 
     var body: some View {
@@ -116,8 +129,16 @@ private struct ClockRow: View {
                 CityStamp(identifier: clock.zoneID)
                     .frame(width: 44, height: 44).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: clock.city)
-                        .font(.system(size: 15, weight: .semibold))
+                    HStack(spacing: 5) {
+                        Text(verbatim: clock.city)
+                            .font(.system(size: 15, weight: .semibold))
+                        if isMenuBarCity {
+                            Image(systemName: "pin.fill")
+                                .font(.system(size: 9))
+                                .foregroundStyle(TideInk.teal)
+                                .accessibilityLabel("Shown in menu bar")
+                        }
+                    }
                     HStack(spacing: 4) {
                         Text(verbatim: utc)
                         if let workspaceName {
@@ -155,6 +176,9 @@ private struct ClockRow: View {
         .contextMenu {
             Button("Edit clock…", systemImage: "pencil", action: edit)
             Button("Set reminder…", systemImage: "bell", action: remind)
+            Divider()
+            Button(isMenuBarCity ? "Use local time in menu bar" : "Show in menu bar",
+                   systemImage: isMenuBarCity ? "pin.slash" : "pin", action: changeMenuBarCity)
         }
         .help("Edit " + clock.city)
     }

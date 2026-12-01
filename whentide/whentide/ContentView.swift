@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var browsingReminders = false
     @State private var editor: Editor?
     @AppStorage("whentide.uses24Hours") private var uses24Hours = false
+    @AppStorage(MenuBarClock.preferenceKey) private var menuBarZoneID = MenuBarClock.local
 
     static let width: CGFloat = 424
     static let height: CGFloat = 543
@@ -16,6 +17,7 @@ struct ContentView: View {
         case clock(WorldClock?)
         case reminder(TideReminder?, zoneID: String)
         case workspaces
+        case menuBarLocation
     }
 
     var body: some View {
@@ -66,6 +68,12 @@ struct ContentView: View {
             case .workspaces:
                 WorkspaceManager(store: store, selectedWorkspaceID: workspaceID,
                                  select: selectWorkspace, onClose: closeEditor)
+            case .menuBarLocation:
+                MenuBarLocationEditor(initialZoneID: menuBarZoneID, preferredIDs: store.clocks.map(\.zoneID),
+                                      onCancel: closeEditor) { id in
+                    menuBarZoneID = id
+                    closeEditor()
+                }
             }
         } else {
             TimelineView(.everyMinute) { timeline in
@@ -81,7 +89,8 @@ struct ContentView: View {
                                    uses24Hours: uses24Hours, workspaceID: $workspaceID,
                                    add: { editor = .clock(nil) }, edit: { editor = .clock($0) },
                                    remind: { newReminder(zoneID: $0.zoneID) },
-                                   manageWorkspaces: { editor = .workspaces })
+                                   manageWorkspaces: { editor = .workspaces },
+                                   chooseMenuBarLocation: { editor = .menuBarLocation })
                         ReminderTray(next: store.reminders.first { $0.date > timeline.date }, uses24Hours: uses24Hours,
                                      browse: { browsingReminders = true }, add: { newReminder() })
                     }
@@ -110,7 +119,8 @@ struct ContentView: View {
                 Divider()
             }
             Toggle("24-hour time", isOn: $uses24Hours)
-            MenuBarCityPicker(clocks: store.clocks)
+            MenuBarCityPicker(clocks: store.clocks,
+                              chooseAnother: editor == nil ? { editor = .menuBarLocation } : nil)
             DockOptions(isMenuBar: isMenuBar)
             Divider()
             AboutWhentideButton()

@@ -6,9 +6,8 @@ enum MenuBarClock {
     static let preferenceKey = "whentide.menuBarZoneID"
     static let local = ""
 
-    static func resolve(_ selection: String, clocks: [WorldClock]) -> String {
-        clocks.contains { $0.zoneID == selection } && TimeZone(identifier: selection) != nil
-            ? selection : local
+    static func resolve(_ selection: String) -> String {
+        TimeZone(identifier: selection) != nil ? selection : local
     }
 
     static func title(selection: String, date: Date, uses24Hours: Bool) -> String {
@@ -21,23 +20,35 @@ enum MenuBarClock {
 
 struct MenuBarCityPicker: View {
     let clocks: [WorldClock]
+    let chooseAnother: (() -> Void)?
     @AppStorage(MenuBarClock.preferenceKey) private var selection = MenuBarClock.local
 
     var body: some View {
-        Menu("Menu bar city", systemImage: "menubar.rectangle") {
-            Picker("Menu bar city", selection: $selection) {
-                Text("Local · " + ZoneCatalog.city(for: TimeZone.autoupdatingCurrent.identifier))
+        Menu("Menu bar clock", systemImage: "menubar.rectangle") {
+            Picker("Menu bar clock", selection: $selection) {
+                Text("Local time · " + ZoneCatalog.city(for: TimeZone.autoupdatingCurrent.identifier))
                     .tag(MenuBarClock.local)
                 ForEach(zoneIDs, id: \.self) { id in
                     Text(verbatim: ZoneCatalog.city(for: id)).tag(id)
                 }
             }
+            .labelsHidden()
             .pickerStyle(.inline)
+            if let chooseAnother {
+                Divider()
+                Button("Choose another city…", systemImage: "magnifyingglass", action: chooseAnother)
+            }
         }
+        .accessibilityLabel("Menu bar clock")
+        .accessibilityValue(ZoneCatalog.city(for: selection == MenuBarClock.local
+                                            ? TimeZone.autoupdatingCurrent.identifier : selection))
+        .help("Choose the location shown in the menu bar")
     }
 
     private var zoneIDs: [String] {
-        Set(clocks.map(\.zoneID)).sorted {
+        var ids = Set(clocks.map(\.zoneID))
+        if selection != MenuBarClock.local { ids.insert(selection) }
+        return ids.sorted {
             ZoneCatalog.city(for: $0).localizedStandardCompare(ZoneCatalog.city(for: $1)) == .orderedAscending
         }
     }

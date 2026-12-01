@@ -11,7 +11,7 @@ struct WhentideApp: App {
     @AppStorage("whentide.uses24Hours") private var uses24Hours = false
 
     var body: some Scene {
-        let selection = MenuBarClock.resolve(menuBarZoneID, clocks: store.clocks)
+        let selection = MenuBarClock.resolve(menuBarZoneID)
         let title = MenuBarClock.title(selection: selection, date: clock.date, uses24Hours: uses24Hours)
         Window("Whentide", id: DockPresence.windowID) {
             ContentView(store: store)
@@ -34,8 +34,13 @@ struct WhentideApp: App {
                 .labelStyle(.titleAndIcon)
         }
         .menuBarExtraStyle(.window)
-        .onChange(of: selection, initial: true) {
+        .onChange(of: menuBarZoneID, initial: true) {
             if menuBarZoneID != selection { menuBarZoneID = selection }
+        }
+        .onChange(of: Set(store.clocks.map(\.zoneID))) { previous, current in
+            if previous.contains(menuBarZoneID), !current.contains(menuBarZoneID) {
+                menuBarZoneID = MenuBarClock.local
+            }
         }
     }
 }
