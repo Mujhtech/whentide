@@ -1,0 +1,120 @@
+{
+  "features": [
+    "refractivity"
+  ],
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.138,0.412,0.365,1.00000",
+          "extended-srgb:0.033,0.166,0.176,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.15,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.82,
+            "y": 1
+          }
+        }
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.085,0.283,0.260,1.00000",
+          "extended-srgb:0.018,0.098,0.121,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.15,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.82,
+            "y": 1
+          }
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "Breaking tide",
+      "layers": [
+        {
+          "name": "Breaking tide",
+          "image-name": "Breaking-tide.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.28
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.11
+      },
+      "refractivity": {
+        "enabled": true,
+        "strength": 0.4,
+        "depth": 0.34
+      }
+    },
+    {
+      "name": "Ebb tide",
+      "layers": [
+        {
+          "name": "Ebb tide",
+          "image-name": "Ebb-tide.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.25
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.17
+      },
+      "refractivity": {
+        "enabled": true,
+        "strength": 0.4,
+        "depth": 0.29
+      }
+    },
+    {
+      "name": "Sunrise",
+      "layers": [
+        {
+          "name": "Sunrise",
+          "image-name": "Sunrise.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.18
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.09
+      },
+      "refractivity": {
+        "enabled": true,
+        "strength": 0.4,
+        "depth": 0.24
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
