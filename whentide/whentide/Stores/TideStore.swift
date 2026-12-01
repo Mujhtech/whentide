@@ -3,10 +3,13 @@ import Observation
 
 @MainActor @Observable
 final class TideStore {
-    let workspaces = ClockWorkspace.starters
+    private(set) var workspaces: [ClockWorkspace]
     private(set) var clocks: [WorldClock]
 
     private struct Snapshot: Codable {
+        // Nil identifies the original Work/Personal format. An empty array is
+        // valid when the user has removed every workspace.
+        var workspaces: [ClockWorkspace]?
         var clocks: [WorldClock]
         var reminders: [String] = []
     }
@@ -21,8 +24,11 @@ final class TideStore {
         self.defaults = defaults
         if let data = defaults.data(forKey: Self.storageKey),
            let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) {
+            workspaces = snapshot.workspaces ?? ClockWorkspace.starters
             clocks = snapshot.clocks
+            if snapshot.workspaces == nil { persist() }
         } else {
+            workspaces = ClockWorkspace.starters
             clocks = [
                 WorldClock(zoneID: localZone.identifier == "America/New_York" ? "America/Los_Angeles" : "America/New_York", workspaceID: "Work"),
                 WorldClock(zoneID: localZone.identifier == "Europe/London" ? "Europe/Paris" : "Europe/London", workspaceID: "Work"),
@@ -62,8 +68,41 @@ final class TideStore {
         }
     }
 
+    @discardableResult
+    func addWorkspace(named name: String) throws -> ClockWorkspace {
+        let workspace = ClockWorkspace(id: UUID().uuidString, name: try validatedWorkspaceName(name))
+        workspaces.append(workspace)
+        persist()
+        return workspace
+    }
+
+    func renameWorkspace(_ id: String, to name: String) throws {
+        guard let index = workspaces.firstIndex(where: { $0.id == id }) else {
+            throw TideError.missingWorkspace
+        }
+        workspaces[index].name = try validatedWorkspaceName(name, excluding: id)
+        persist()
+    }
+
+    func removeWorkspace(_ id: String) {
+        workspaces.removeAll { $0.id == id }
+        for index in clocks.indices where clocks[index].workspaceID == id {
+            clocks[index].workspaceID = nil
+        }
+        persist()
+    }
+
+    private func validatedWorkspaceName(_ name: String, excluding id: String? = nil) throws -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw TideError.blankWorkspaceName }
+        if workspaces.contains(where: { $0.id != id && $0.name.localizedCaseInsensitiveCompare(trimmed) == .orderedSame }) {
+            throw TideError.duplicateWorkspaceName
+        }
+        return trimmed
+    }
+
     private func persist() {
-        let snapshot = Snapshot(clocks: clocks)
+        let snapshot = Snapshot(workspaces: workspaces, clocks: clocks)
         if let data = try? JSONEncoder().encode(snapshot) {
             defaults.set(data, forKey: Self.storageKey)
         }

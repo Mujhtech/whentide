@@ -8,6 +8,7 @@ struct ClockBoard: View {
     @Binding var workspaceID: String?
     let add: () -> Void
     let edit: (WorldClock) -> Void
+    let manageWorkspaces: () -> Void
 
     private var visible: [WorldClock] {
         store.clocks.filter { workspaceID == nil || $0.workspaceID == workspaceID }
@@ -48,6 +49,13 @@ struct ClockBoard: View {
                 .lineLimit(1)
                 .frame(maxWidth: 164, alignment: .leading)
                 Spacer(minLength: 4)
+                Button("Manage…", systemImage: "folder.badge.gearshape", action: manageWorkspaces)
+                    .tideGlassButton()
+                    .controlSize(.small)
+                    .buttonBorderShape(.capsule)
+                    .fixedSize()
+                    .accessibilityLabel("Manage workspaces")
+                    .help("Create, rename, or remove workspaces")
             }
             .padding(.horizontal, 19)
             .frame(height: 29)

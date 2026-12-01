@@ -12,6 +12,7 @@ struct ContentView: View {
 
     private enum Editor {
         case clock(WorldClock?)
+        case workspaces
     }
 
     var body: some View {
@@ -37,6 +38,9 @@ struct ContentView: View {
             switch editor {
             case .clock(let clock):
                 ClockEditor(store: store, clock: clock, initialWorkspaceID: workspaceID, onClose: closeEditor)
+            case .workspaces:
+                WorkspaceManager(store: store, selectedWorkspaceID: workspaceID,
+                                 select: selectWorkspace, onClose: closeEditor)
             }
         } else {
             TimelineView(.everyMinute) { timeline in
@@ -45,7 +49,8 @@ struct ContentView: View {
                         .padding(.horizontal, 17)
                     ClockBoard(store: store, date: timeline.date, home: .autoupdatingCurrent,
                                uses24Hours: uses24Hours, workspaceID: $workspaceID,
-                               add: { editor = .clock(nil) }, edit: { editor = .clock($0) })
+                               add: { editor = .clock(nil) }, edit: { editor = .clock($0) },
+                               manageWorkspaces: { editor = .workspaces })
                 }
             }
         }
@@ -64,6 +69,10 @@ struct ContentView: View {
 
     private var options: some View {
         Menu {
+            if editor == nil {
+                Button("Manage workspaces…", systemImage: "square.grid.2x2") { editor = .workspaces }
+                Divider()
+            }
             Toggle("24-hour time", isOn: $uses24Hours)
             Divider()
             Button("Quit Whentide") { NSApp.terminate(nil) }
@@ -81,5 +90,9 @@ struct ContentView: View {
             self.workspaceID = nil
         }
         editor = nil
+    }
+
+    private func selectWorkspace(_ id: String?) {
+        workspaceID = id
     }
 }

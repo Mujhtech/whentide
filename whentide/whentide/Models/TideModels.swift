@@ -2,8 +2,9 @@ import Foundation
 
 struct ClockWorkspace: Codable, Identifiable, Hashable {
     let id: String
-    let name: String
+    var name: String
 
+    // Initial IDs also match the group strings already stored with older clocks.
     static let starters = [
         Self(id: "Work", name: "Work"),
         Self(id: "Personal", name: "Personal")
@@ -34,14 +35,16 @@ struct WorldClock: Identifiable, Codable, Hashable {
 
 enum TideError: LocalizedError {
     case unknownZone, duplicateClock, clockRemoved
-    case missingWorkspace
+    case missingWorkspace, blankWorkspaceName, duplicateWorkspaceName
 
     var errorDescription: String? {
         switch self {
         case .unknownZone: "Choose an available time zone."
         case .duplicateClock: "This city is already saved here."
         case .clockRemoved: "This clock has already been removed."
-        case .missingWorkspace: "Choose an available workspace."
+        case .missingWorkspace: "This workspace was removed. Choose another workspace."
+        case .blankWorkspaceName: "Give this workspace a name."
+        case .duplicateWorkspaceName: "A workspace with that name already exists."
         }
     }
 }
