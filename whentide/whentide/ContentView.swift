@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     let store: TideStore
     @State private var workspaceID: String?
+    @State private var browsingReminders = false
     @State private var editor: Editor?
     @AppStorage("whentide.uses24Hours") private var uses24Hours = false
 
@@ -12,6 +13,7 @@ struct ContentView: View {
 
     private enum Editor {
         case clock(WorldClock?)
+        case reminder(TideReminder?, zoneID: String)
         case workspaces
     }
 
@@ -38,19 +40,30 @@ struct ContentView: View {
             switch editor {
             case .clock(let clock):
                 ClockEditor(store: store, clock: clock, initialWorkspaceID: workspaceID, onClose: closeEditor)
+            case .reminder(let reminder, let zoneID):
+                ReminderEditor(store: store, reminder: reminder, initialZoneID: zoneID, onClose: closeEditor)
             case .workspaces:
                 WorkspaceManager(store: store, selectedWorkspaceID: workspaceID,
                                  select: selectWorkspace, onClose: closeEditor)
             }
         } else {
             TimelineView(.everyMinute) { timeline in
-                VStack(spacing: 0) {
-                    LocalTimeCard(date: timeline.date, zone: .autoupdatingCurrent, uses24Hours: uses24Hours)
-                        .padding(.horizontal, 17)
-                    ClockBoard(store: store, date: timeline.date, home: .autoupdatingCurrent,
-                               uses24Hours: uses24Hours, workspaceID: $workspaceID,
-                               add: { editor = .clock(nil) }, edit: { editor = .clock($0) },
-                               manageWorkspaces: { editor = .workspaces })
+                if browsingReminders {
+                    ReminderBoard(reminders: store.reminders, uses24Hours: uses24Hours, now: timeline.date,
+                                  back: { browsingReminders = false }, add: { newReminder() },
+                                  edit: { editor = .reminder($0, zoneID: $0.zoneID) })
+                } else {
+                    VStack(spacing: 0) {
+                        LocalTimeCard(date: timeline.date, zone: .autoupdatingCurrent, uses24Hours: uses24Hours)
+                            .padding(.horizontal, 17)
+                        ClockBoard(store: store, date: timeline.date, home: .autoupdatingCurrent,
+                                   uses24Hours: uses24Hours, workspaceID: $workspaceID,
+                                   add: { editor = .clock(nil) }, edit: { editor = .clock($0) },
+                                   remind: { newReminder(zoneID: $0.zoneID) },
+                                   manageWorkspaces: { editor = .workspaces })
+                        ReminderTray(next: store.reminders.first { $0.date > timeline.date }, uses24Hours: uses24Hours,
+                                     browse: { browsingReminders = true }, add: { newReminder() })
+                    }
                 }
             }
         }
@@ -71,6 +84,8 @@ struct ContentView: View {
         Menu {
             if editor == nil {
                 Button("Manage workspaces…", systemImage: "square.grid.2x2") { editor = .workspaces }
+                Button(browsingReminders ? "World clocks" : "Reminders",
+                       systemImage: browsingReminders ? "globe" : "bell") { browsingReminders.toggle() }
                 Divider()
             }
             Toggle("24-hour time", isOn: $uses24Hours)
@@ -92,7 +107,12 @@ struct ContentView: View {
         editor = nil
     }
 
+    private func newReminder(zoneID: String = TimeZone.autoupdatingCurrent.identifier) {
+        editor = .reminder(nil, zoneID: zoneID)
+    }
+
     private func selectWorkspace(_ id: String?) {
         workspaceID = id
+        browsingReminders = false
     }
 }

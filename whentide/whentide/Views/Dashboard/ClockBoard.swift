@@ -8,6 +8,7 @@ struct ClockBoard: View {
     @Binding var workspaceID: String?
     let add: () -> Void
     let edit: (WorldClock) -> Void
+    let remind: (WorldClock) -> Void
     let manageWorkspaces: () -> Void
 
     private var visible: [WorldClock] {
@@ -78,7 +79,7 @@ struct ClockBoard: View {
                             let workspace = store.workspaces.first { $0.id == clock.workspaceID }
                             ClockRow(clock: clock, workspaceName: workspace?.name,
                                      date: date, home: home, uses24Hours: uses24Hours,
-                                     edit: { edit(clock) })
+                                     edit: { edit(clock) }, remind: { remind(clock) })
                             if clock.id != visible.last?.id {
                                 Rectangle().fill(TideInk.rule.opacity(0.8)).frame(height: 1)
                                     .padding(.leading, 76).padding(.trailing, 19)
@@ -104,6 +105,7 @@ private struct ClockRow: View {
     let home: TimeZone
     let uses24Hours: Bool
     let edit: () -> Void
+    let remind: () -> Void
     @State private var hovering = false
 
     var body: some View {
@@ -152,6 +154,7 @@ private struct ClockRow: View {
         .onHover { hovering = $0 }
         .contextMenu {
             Button("Edit clock…", systemImage: "pencil", action: edit)
+            Button("Set reminder…", systemImage: "bell", action: remind)
         }
         .help("Edit " + clock.city)
     }
