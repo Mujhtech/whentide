@@ -110,6 +110,7 @@ struct ContentView: View {
                 Divider()
             }
             Toggle("24-hour time", isOn: $uses24Hours)
+            MenuBarCityPicker(clocks: store.clocks)
             DockOptions(isMenuBar: isMenuBar)
             Divider()
             Button("Quit Whentide") { NSApp.terminate(nil) }

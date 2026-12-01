@@ -5,9 +5,14 @@ import SwiftUI
 struct WhentideApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var store = TideStore()
+    @StateObject private var clock = MenuBarMinuteClock()
     @AppStorage(DockPresence.preferenceKey) private var showsInDock = false
+    @AppStorage(MenuBarClock.preferenceKey) private var menuBarZoneID = MenuBarClock.local
+    @AppStorage("whentide.uses24Hours") private var uses24Hours = false
 
     var body: some Scene {
+        let selection = MenuBarClock.resolve(menuBarZoneID, clocks: store.clocks)
+        let title = MenuBarClock.title(selection: selection, date: clock.date, uses24Hours: uses24Hours)
         Window("Whentide", id: DockPresence.windowID) {
             ContentView(store: store)
         }
@@ -19,10 +24,16 @@ struct WhentideApp: App {
         .windowToolbarStyle(.unifiedCompact(showsTitle: false))
         .commands { CommandGroup(replacing: .newItem) {} }
 
-        MenuBarExtra("Whentide", systemImage: "water.waves") {
+        MenuBarExtra {
             ContentView(store: store, isMenuBar: true)
+        } label: {
+            Label(title, systemImage: "water.waves")
+                .labelStyle(.titleAndIcon)
         }
         .menuBarExtraStyle(.window)
+        .onChange(of: selection, initial: true) {
+            if menuBarZoneID != selection { menuBarZoneID = selection }
+        }
     }
 }
 
