@@ -1,10 +1,18 @@
 import SwiftUI
 
 struct ContentView: View {
+    let store: TideStore
+    @State private var workspaceID: String?
+    @State private var editor: Editor?
     @AppStorage("whentide.uses24Hours") private var uses24Hours = false
 
     static let width: CGFloat = 424
-    static let bodyHeight: CGFloat = 155
+    static let height: CGFloat = 543
+    static let bodyHeight: CGFloat = height - 48
+
+    private enum Editor {
+        case clock(WorldClock?)
+    }
 
     var body: some View {
         // Let the native title bar own its height. The fixed layout only sizes the
@@ -24,11 +32,22 @@ struct ContentView: View {
             }
     }
 
-    private var page: some View {
-        TimelineView(.everyMinute) { timeline in
-            LocalTimeCard(date: timeline.date, zone: .autoupdatingCurrent, uses24Hours: uses24Hours)
-                .padding(.horizontal, 17)
-                .padding(.bottom, 15)
+    @ViewBuilder private var page: some View {
+        if let editor {
+            switch editor {
+            case .clock(let clock):
+                ClockEditor(store: store, clock: clock, initialWorkspaceID: workspaceID, onClose: closeEditor)
+            }
+        } else {
+            TimelineView(.everyMinute) { timeline in
+                VStack(spacing: 0) {
+                    LocalTimeCard(date: timeline.date, zone: .autoupdatingCurrent, uses24Hours: uses24Hours)
+                        .padding(.horizontal, 17)
+                    ClockBoard(store: store, date: timeline.date, home: .autoupdatingCurrent,
+                               uses24Hours: uses24Hours, workspaceID: $workspaceID,
+                               add: { editor = .clock(nil) }, edit: { editor = .clock($0) })
+                }
+            }
         }
     }
 
@@ -55,5 +74,12 @@ struct ContentView: View {
         }
         .accessibilityLabel("Whentide options")
         .help("Whentide options")
+    }
+
+    private func closeEditor() {
+        if let workspaceID, !store.workspaces.contains(where: { $0.id == workspaceID }) {
+            self.workspaceID = nil
+        }
+        editor = nil
     }
 }

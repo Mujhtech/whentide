@@ -2,9 +2,11 @@ import SwiftUI
 
 @main
 struct WhentideApp: App {
+    @State private var store = TideStore()
+
     var body: some Scene {
         Window("Whentide", id: "clocks") {
-            ContentView()
+            ContentView(store: store)
         }
         .defaultLaunchBehavior(.presented)
         .restorationBehavior(.disabled)
