@@ -22,7 +22,10 @@ struct WhentideApp: App {
         .defaultSize(width: ContentView.width, height: ContentView.bodyHeight)
         .windowResizability(.contentSize)
         .windowToolbarStyle(.unifiedCompact(showsTitle: false))
-        .commands { CommandGroup(replacing: .newItem) {} }
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .appInfo) { AboutWhentideButton() }
+        }
 
         MenuBarExtra {
             ContentView(store: store, isMenuBar: true)

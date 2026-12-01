@@ -113,6 +113,7 @@ struct ContentView: View {
             MenuBarCityPicker(clocks: store.clocks)
             DockOptions(isMenuBar: isMenuBar)
             Divider()
+            AboutWhentideButton()
             Button("Quit Whentide") { NSApp.terminate(nil) }
                 .keyboardShortcut("q", modifiers: .command)
         } label: {
