@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     let store: TideStore
+    var isMenuBar = false
     @State private var workspaceID: String?
     @State private var browsingReminders = false
     @State private var editor: Editor?
@@ -18,21 +19,41 @@ struct ContentView: View {
     }
 
     var body: some View {
-        // Let the native title bar own its height. The fixed layout only sizes the
-        // content below it, so the last row ends at the window's actual bottom edge.
-        page
-            .frame(width: Self.width, height: Self.bodyHeight)
-            .containerBackground(.thinMaterial, for: .window)
-            .foregroundStyle(TideInk.text)
-            .toolbar {
-                if #available(macOS 26.0, *) {
-                    ToolbarItem(placement: .principal) { wordmark }
-                        .sharedBackgroundVisibility(.hidden)
-                } else {
-                    ToolbarItem(placement: .principal) { wordmark }
+        if isMenuBar {
+            VStack(spacing: 0) {
+                ZStack(alignment: .trailing) {
+                    wordmark.frame(maxWidth: .infinity)
+                    options
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                        .modifier(PanelMenuGlass())
                 }
-                ToolbarItem(placement: .primaryAction) { options.menuIndicator(.hidden) }
+                .padding(.horizontal, 17)
+                .frame(height: 48)
+                page.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .frame(width: Self.width, height: Self.height)
+            .background(TideInk.surface.opacity(0.45))
+            .background(.regularMaterial)
+            .foregroundStyle(TideInk.text)
+        } else {
+            // Let the native title bar own its height. The fixed layout only sizes the
+            // content below it, so the last row ends at the window's actual bottom edge.
+            page
+                .frame(width: Self.width, height: Self.bodyHeight)
+                .containerBackground(.thinMaterial, for: .window)
+                .foregroundStyle(TideInk.text)
+                .toolbar {
+                    if #available(macOS 26.0, *) {
+                        ToolbarItem(placement: .principal) { wordmark }
+                            .sharedBackgroundVisibility(.hidden)
+                    } else {
+                        ToolbarItem(placement: .principal) { wordmark }
+                    }
+                    ToolbarItem(placement: .primaryAction) { options.menuIndicator(.hidden) }
+                }
+        }
     }
 
     @ViewBuilder private var page: some View {
@@ -89,6 +110,7 @@ struct ContentView: View {
                 Divider()
             }
             Toggle("24-hour time", isOn: $uses24Hours)
+            DockOptions(isMenuBar: isMenuBar)
             Divider()
             Button("Quit Whentide") { NSApp.terminate(nil) }
                 .keyboardShortcut("q", modifiers: .command)
@@ -114,5 +136,15 @@ struct ContentView: View {
     private func selectWorkspace(_ id: String?) {
         workspaceID = id
         browsingReminders = false
+    }
+}
+
+private struct PanelMenuGlass: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.padding(5).glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            content.padding(5).background(.regularMaterial, in: Capsule())
+        }
     }
 }
