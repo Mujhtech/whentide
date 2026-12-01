@@ -17,15 +17,32 @@ struct CityStamp: View {
 }
 
 struct CityIllustration: View {
-    let identifier: String
+    private let identifier: String
+
+    init(identifier: String) {
+        // Saved clocks can use legacy spellings for the same place.
+        self.identifier = switch identifier {
+        case "US/Eastern": "America/New_York"
+        case "US/Pacific", "US/Pacific-New": "America/Los_Angeles"
+        case "GB", "GB-Eire", "Europe/Belfast": "Europe/London"
+        case "Japan": "Asia/Tokyo"
+        case "Australia/NSW": "Australia/Sydney"
+        case "Asia/Katmandu": "Asia/Kathmandu"
+        case "Asia/Calcutta": "Asia/Kolkata"
+        case "Europe/Kiev": "Europe/Kyiv"
+        case "GMT", "UCT", "Zulu", "Universal", "Greenwich": "UTC"
+        default: identifier.hasPrefix("Etc/") ? "UTC" : identifier
+        }
+    }
 
     var paper: Color {
         switch identifier {
-        case "America/New_York", "US/Eastern": Color(red: 0.760, green: 0.839, blue: 0.854)
-        case "Europe/London", "GB", "GB-Eire": Color(red: 0.886, green: 0.837, blue: 0.700)
-        case "Asia/Tokyo", "Japan": Color(red: 0.919, green: 0.792, blue: 0.739)
+        case "America/New_York": Color(red: 0.760, green: 0.839, blue: 0.854)
+        case "Europe/London": Color(red: 0.886, green: 0.837, blue: 0.700)
+        case "Asia/Tokyo": Color(red: 0.919, green: 0.792, blue: 0.739)
         case "Africa/Lagos": Color(red: 0.949, green: 0.813, blue: 0.655)
-        default: Color(red: 0.795, green: 0.845, blue: 0.764)
+        case "UTC": Color(red: 0.795, green: 0.845, blue: 0.764)
+        default: CityLandmark(rawValue: identifier)?.paper ?? CityLandscape(identifier: identifier).paper
         }
     }
 
@@ -33,11 +50,17 @@ struct CityIllustration: View {
         Canvas { context, size in
             let plate = PrintPlate(context, size: size, designWidth: 46, designHeight: 46)
             switch identifier {
-            case "America/New_York", "US/Eastern": newYork(on: plate)
-            case "Europe/London", "GB", "GB-Eire": london(on: plate)
-            case "Asia/Tokyo", "Japan": tokyo(on: plate)
+            case "America/New_York": newYork(on: plate)
+            case "Europe/London": london(on: plate)
+            case "Asia/Tokyo": tokyo(on: plate)
             case "Africa/Lagos": lagos(on: plate)
-            default: globe(on: plate)
+            case "UTC": globe(on: plate)
+            default:
+                if let landmark = CityLandmark(rawValue: identifier) {
+                    landmark.draw(on: plate)
+                } else {
+                    CityLandscape(identifier: identifier).draw(on: plate)
+                }
             }
         }
         .clipped()

@@ -118,7 +118,7 @@ private struct ZoneResultRow: View {
         let reading = ClockReading(date: date, zone: location.timeZone, uses24Hours: uses24Hours)
         Button(action: choose) {
             HStack(spacing: 10) {
-                ZoneDial(zone: location.timeZone, date: date)
+                CityStamp(identifier: location.id)
                     .frame(width: 31, height: 31)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: location.city).font(.system(size: 14, weight: .semibold))
@@ -147,47 +147,5 @@ private struct ZoneResultRow: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-private struct ZoneDial: View {
-    let zone: TimeZone
-    let date: Date
-
-    var body: some View {
-        Canvas { context, size in
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = zone
-            let hour = calendar.component(.hour, from: date)
-            let minute = calendar.component(.minute, from: date)
-            let day = (6..<18).contains(hour)
-            let ink = day ? Color(red: 0.20, green: 0.31, blue: 0.28) : TideInk.cream
-            let face = day ? Color(red: 0.91, green: 0.88, blue: 0.77) : Color(red: 0.15, green: 0.27, blue: 0.30)
-            let center = CGPoint(x: size.width / 2, y: size.height / 2)
-            let rim = Path(ellipseIn: CGRect(origin: .zero, size: size).insetBy(dx: 0.6, dy: 0.6))
-            context.fill(rim, with: .color(face))
-            context.stroke(rim, with: .color(ink.opacity(0.22)), lineWidth: 0.8)
-            func point(turn: Double, radius: CGFloat) -> CGPoint {
-                let angle = turn * 2 * .pi
-                return CGPoint(x: center.x + sin(angle) * radius, y: center.y - cos(angle) * radius)
-            }
-            func stroke(_ start: CGPoint, _ end: CGPoint, width: CGFloat, color: Color) {
-                var line = Path()
-                line.move(to: start)
-                line.addLine(to: end)
-                context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
-            }
-            for index in 0..<12 {
-                let turn = Double(index) / 12
-                let major = index.isMultiple(of: 3)
-                stroke(point(turn: turn, radius: major ? 10.7 : 12), point(turn: turn, radius: 13),
-                       width: major ? 1 : 0.6, color: ink.opacity(major ? 0.75 : 0.4))
-            }
-            stroke(center, point(turn: (Double(hour % 12) + Double(minute) / 60) / 12, radius: 6.7), width: 1.8, color: ink)
-            stroke(center, point(turn: Double(minute) / 60, radius: 10.3), width: 1.2, color: ink)
-            context.fill(Path(ellipseIn: CGRect(x: center.x - 1.6, y: center.y - 1.6, width: 3.2, height: 3.2)),
-                         with: .color(Color(red: 0.77, green: 0.48, blue: 0.25)))
-        }
-        .accessibilityHidden(true)
     }
 }
