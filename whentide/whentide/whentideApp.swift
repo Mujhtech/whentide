@@ -1,5 +1,7 @@
 import AppKit
+import OSLog
 import SwiftUI
+import WidgetKit
 
 @main
 struct WhentideApp: App {
@@ -42,6 +44,21 @@ struct WhentideApp: App {
                 menuBarZoneID = MenuBarClock.local
             }
         }
+        .onChange(of: widgetSnapshot, initial: true) { _, snapshot in
+            do {
+                if try snapshot.saveIfChanged() {
+                    WidgetCenter.shared.reloadTimelines(ofKind: WidgetClockSnapshot.kind)
+                }
+            } catch {
+                Logger(subsystem: "mujhtech.whentide", category: "Widgets")
+                    .error("Could not publish world clocks: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    private var widgetSnapshot: WidgetClockSnapshot {
+        WidgetClockSnapshot(menuBarZoneID: menuBarZoneID, savedZoneIDs: store.clocks.map(\.zoneID),
+                            uses24Hours: uses24Hours)
     }
 }
 
